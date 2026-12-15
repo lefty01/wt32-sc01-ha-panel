@@ -15,11 +15,11 @@
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 # Ported from CYD (ili9341 320x240) to WT32-SC01 V3.2 (ST7796 480x320)
-# Release Version: v0.0.4
+# Release Version: v0.0.5
 substitutions:
   device_name: wt32-sc01-ha-panel
   friendly_name: WT32-SC01 HA Panel
-  app_version: 0.0.4
+  app_version: 0.0.5
 esphome:
   name: $device_name
   friendly_name: $friendly_name
@@ -29,10 +29,10 @@ esphome:
       - delay: 1s
       - text_sensor.template.publish:
           id: cyd_version
-          state: !lambda 'return "v0.0.4 (" __DATE__ ")";'
+          state: !lambda 'return "v0.0.5 (" __DATE__ ")";'
   project:
     name: custom.wt32-sc01-ha-panel
-    version: 0.0.4
+    version: 0.0.5
 esp32:
   board: esp-wrover-kit
   framework:
@@ -139,6 +139,12 @@ interval:
             else {
               lv_obj_set_style_bg_color(id(btn_col3_row2), lv_color_hex(0x222222), LV_PART_MAIN);
             }
+            if (id(ha_stairs_switch).state) {
+              lv_obj_set_style_bg_color(id(btn_stairs), lv_color_hex(0x3A6B2C), LV_PART_MAIN);
+            }
+            else {
+              lv_obj_set_style_bg_color(id(btn_stairs), lv_color_hex(0x222222), LV_PART_MAIN);
+            }
           }
 captive_portal:
 sensor:
@@ -180,6 +186,18 @@ switch:
     widget: btn_testbutton
     name: CYD Trigger Button
     restore_mode: RESTORE_DEFAULT_OFF
+  - platform: homeassistant
+    id: ha_stairs_switch
+    name: "Stairs"
+    entity_id: switch.tz3000_gjnozsaz_ts011f
+    on_turn_on:
+      then:
+        - lambda: |-
+            lv_obj_set_style_bg_color(id(btn_stairs), lv_color_hex(0x3A6B2C), LV_PART_MAIN);
+    on_turn_off:
+      then:
+        - lambda: |-
+            lv_obj_set_style_bg_color(id(btn_stairs), lv_color_hex(0x222222), LV_PART_MAIN);
 light:
   - platform: monochromatic
     output: backlight_pwm
