@@ -1,0 +1,682 @@
+#
+# copyright (c) 2026 andreas loeffler <al@exitzero.de>
+#
+# This library is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with this program.  If not, see <http://www.gnu.org/licenses/>.
+
+# Ported from CYD (ili9341 320x240) to WT32-SC01 V3.2 (ST7796 480x320)
+# Release Version: v0.0.4
+substitutions:
+  device_name: wt32-sc01-ha-panel
+  friendly_name: WT32-SC01 HA Panel
+  app_version: 0.0.4
+esphome:
+  name: $device_name
+  friendly_name: $friendly_name
+  on_boot:
+    priority: -10
+    then:
+      - delay: 1s
+      - text_sensor.template.publish:
+          id: cyd_version
+          state: !lambda 'return "v0.0.4 (" __DATE__ ")";'
+  project:
+    name: custom.wt32-sc01-ha-panel
+    version: 0.0.4
+esp32:
+  board: esp-wrover-kit
+  framework:
+    type: arduino
+logger:
+api:
+  encryption:
+    key: !secret wt32_sc01_ha_panel__enc_key
+ota:
+  platform: esphome
+  password: !secret ota_password
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  power_save_mode: none
+  reboot_timeout: 0s
+  fast_connect: false
+  ap:
+    ssid: WT32-SC01 Fallback Hotspot
+    password: !secret ap_password
+globals:
+  - id: ohmpilot_anim_running
+    type: bool
+    restore_value: 'no'
+    initial_value: 'false'
+interval:
+  - interval: 5s
+    then:
+      - wifi.enable:
+  - interval: 5s
+    then:
+      - lambda: |-
+          char buf[32];
+          if (id(main_page).is_showing()) {
+            if (! isnan(id(ha_solarnet_power_battery).state)) {
+              if (id(ha_solarnet_power_battery).state < 0.0) {
+                lv_obj_set_style_text_color(id(charge_label), lv_color_hex(0x00AA00), LV_PART_MAIN);
+                sprintf(buf, "    Charging: %6.0f W", -1 * id(ha_solarnet_power_battery).state);
+              }
+              else {
+                lv_obj_set_style_text_color(id(charge_label), lv_color_hex(0xAA0000), LV_PART_MAIN);
+                sprintf(buf, "Dis-charging: %6.0f W",      id(ha_solarnet_power_battery).state);
+              }
+              lv_label_set_text(id(charge_label), buf);
+
+              sprintf(buf, "East/West(W): %4.0f/%4.0f", id(ha_power_string_1_east).state, id(ha_power_string_2_west).state);
+              lv_label_set_text(id(pv_strings_w), buf);
+              bool is_heating = (!isnan(id(ha_ohmpilot_power).state) && id(ha_ohmpilot_power).state > 0.0);
+              if (is_heating) {
+                if (! id(ohmpilot_anim_running)) {
+                  id(ohmpilot_anim_running) = true;
+
+                  // start warm-color animation once
+                  lv_anim_t a;
+                  lv_anim_init(&a);
+                  lv_anim_set_var(&a, id(ohmpilot_label));
+
+                  lv_anim_set_values(&a, 0, 255);
+                  lv_anim_set_time(&a, 1000);
+
+                  lv_anim_set_playback_time(&a, 1000);
+                  lv_anim_set_repeat_count(&a, LV_ANIM_REPEAT_INFINITE);
+                  lv_anim_set_path_cb(&a, lv_anim_path_ease_in_out);
+
+                  lv_anim_set_exec_cb(&a, [](void * obj, int32_t v) {
+                    lv_color_t red    = lv_color_hex(0xAA0000);
+                    lv_color_t yellow = lv_color_hex(0xFFFF55);
+                    lv_color_t mixed = lv_color_mix(yellow, red, v);
+                    lv_obj_set_style_text_color((lv_obj_t*)obj, mixed, LV_PART_MAIN);
+                  });
+
+                  lv_anim_start(&a);
+                }
+              }
+              else {
+                if (id(ohmpilot_anim_running)) {
+                  id(ohmpilot_anim_running) = false;
+                  lv_anim_del(id(ohmpilot_label), NULL);
+                  lv_obj_set_style_text_color(id(ohmpilot_label), lv_color_hex(0x333333), LV_PART_MAIN);
+                }
+              }
+              lv_label_set_text(id(ohmpilot_label), "\uF043");
+            }
+            if (! isnan(id(ha_reserva_state_of_charge).state)) {
+              sprintf(buf, "PV Batt: %.0f %%", id(ha_reserva_state_of_charge).state);
+              lv_label_set_text(id(soc_label), buf);
+              lv_bar_set_value(id(soc_bar), id(ha_reserva_state_of_charge).state, LV_ANIM_OFF);
+            }
+
+            if (! isnan(id(ha_warmwater_temp).state)) {
+              sprintf(buf, "%3.1f °C", id(ha_warmwater_temp).state);
+              lv_label_set_text(id(watertemp_label), buf);
+            }
+            if (! isnan(id(ha_ohmpilot_power).state)) {
+              sprintf(buf, "%4.0f W", id(ha_ohmpilot_power).state);
+              lv_label_set_text(id(waterheatpower_label), buf);
+            }
+          }
+          else if (id(ctrl_page).is_showing()) {
+            lv_obj_set_style_text_color(id(ctrl_label1), lv_color_hex(0xAA0055), LV_PART_MAIN);
+            if (id(ha_kueche_spuellicht).remote_values.is_on()) {
+              lv_obj_set_style_bg_color(id(btn_col3_row2), lv_color_hex(0x00AA00), LV_PART_MAIN);
+            }
+            else {
+              lv_obj_set_style_bg_color(id(btn_col3_row2), lv_color_hex(0x222222), LV_PART_MAIN);
+            }
+          }
+captive_portal:
+sensor:
+  - platform: homeassistant
+    id: ha_reserva_state_of_charge
+    entity_id: sensor.reserva_state_of_charge
+  - platform: homeassistant
+    id: ha_solarnet_power_battery
+    entity_id: sensor.solarnet_power_battery
+  - platform: homeassistant
+    id: ha_power_string_1_east
+    entity_id: sensor.power_string_1_east
+  - platform: homeassistant
+    id: ha_power_string_2_west
+    entity_id: sensor.power_string_2_west
+  - platform: homeassistant
+    id: ha_ohmpilot_power
+    entity_id: sensor.ohmpilot_power
+  - platform: homeassistant
+    id: ha_warmwater_temp
+    entity_id: sensor.heizung_warmwasser_warmwasserspeicher_temp
+text_sensor:
+  - platform: template
+    id: cyd_version
+    name: WT32-SC01 Version
+    update_interval: never
+    lambda: return {"v-.-.- (" __DATE__ ")"};
+    on_value:
+      then:
+        - lambda: |-
+            if (id(version_label) != nullptr) {
+              lv_label_set_text(id(version_label),  id(cyd_version).state.c_str());
+              lv_label_set_text(id(version_label2), id(cyd_version).state.c_str());
+              lv_label_set_text(id(version_label3), id(cyd_version).state.c_str());
+            }
+switch:
+  - platform: lvgl
+    id: ha_trigger_button
+    widget: btn_testbutton
+    name: CYD Trigger Button
+    restore_mode: RESTORE_DEFAULT_OFF
+light:
+  - platform: monochromatic
+    output: backlight_pwm
+    name: Display Backlight
+    id: backlight
+    restore_mode: ALWAYS_ON
+  - platform: homeassistant
+    id: ha_kueche_spuellicht
+    name: "Kueche Spuellicht"
+    entity_id: light.kueche_spuellicht_kueche_spuellicht
+    on_turn_on:
+      then:
+        - lambda: |-
+            lv_obj_set_style_bg_color(id(btn_col3_row2), lv_color_hex(0x00AA00), LV_PART_MAIN);
+    on_turn_off:
+      then:
+        - lambda: |-
+            lv_obj_set_style_bg_color(id(btn_col3_row2), lv_color_hex(0x222222), LV_PART_MAIN);
+output:
+  - platform: ledc
+    pin: GPIO23
+    id: backlight_pwm
+spi:
+  clk_pin: GPIO14
+  mosi_pin: GPIO13
+  miso_pin: GPIO12
+touchscreen:
+  - platform: ft63x6
+    id: display_touch
+    i2c_id: touch_i2c
+    #interrupt_pin: GPIO39
+    update_interval: 50ms
+    display: my_display
+    transform:
+      swap_xy: true
+      mirror_x: false
+      mirror_y: true
+display:
+  - platform: ili9xxx
+    id: my_display
+    model: ST7796
+    cs_pin: GPIO15
+    dc_pin: GPIO21
+    reset_pin: GPIO22
+    dimensions:
+      width: 480
+      height: 320
+#    rotation: 0
+    transform:
+      swap_xy: true
+      mirror_x: false
+      mirror_y: false
+    color_order: bgr
+    invert_colors: false
+    update_interval: never
+    auto_clear_enabled: false
+lvgl:
+  buffer_size: 20%
+  log_level: INFO
+  pages:
+    - id: main_page
+      bg_color: 0x000000
+      widgets:
+        - label:
+            text: Main
+            align: TOP_MID
+            'y': 13
+            text_color: 0xAAAA00
+        - label:
+            id: version_label
+            text: ''
+            text_font: montserrat_12
+            text_color: 0x444444
+            align: TOP_RIGHT
+            x: -6
+        - label:
+            id: soc_label
+            align: TOP_LEFT
+            'y': 27
+            text: 'PV Batt: -- %'
+            text_color: 0xFFFFFF
+            text_font: montserrat_24
+        - bar:
+            id: soc_bar
+            width: 300
+            height: 27
+            align: TOP_LEFT
+            'y': 80
+            min_value: 0
+            max_value: 100
+            value: 0
+            bg_color: 0x333333
+            indicator:
+              bg_color: 0x00AA00
+              border_color: 0xFFFFFF
+        - label:
+            id: ohmpilot_label
+            align: TOP_LEFT
+            'y': 80
+            x: 312
+            text: ''
+            text_font: montserrat_24
+            text_color: 0x333333
+        - label:
+            id: watertemp_label
+            align: TOP_LEFT
+            'y': 71
+            x: 345
+            text: ''
+            text_font: montserrat_18
+            text_color: 0xFFFFFF
+        - label:
+            id: waterheatpower_label
+            align: TOP_LEFT
+            'y': 92
+            x: 345
+            text: ''
+            text_font: montserrat_18
+            text_color: 0xFFFFFF
+        - label:
+            id: charge_label
+            align: TOP_LEFT
+            'y': 109
+            text: '    Charging: ----- W'
+            text_color: 0xFFFFFF
+            text_font: montserrat_18
+        - label:
+            id: pv_strings_w
+            align: TOP_LEFT
+            'y': 133
+            text: 'East/West(W): '
+            text_color: 0xFFFFFF
+            text_font: montserrat_18
+        - button:
+            id: to_ctrl
+            width: 120
+            height: 40
+            align: BOTTOM_RIGHT
+            x: -30
+            'y': -27
+            on_click:
+              then:
+                - lvgl.page.show: ctrl_page
+            widgets:
+              - label:
+                  text: Next >
+        - button:
+            id: main_to_prev
+            width: 120
+            height: 40
+            align: BOTTOM_LEFT
+            x: 30
+            'y': -27
+            on_click:
+              then:
+                - lvgl.page.show: test_page
+            widgets:
+              - label:
+                  text: < Prev
+    - id: ctrl_page
+      bg_color: 0x000000
+      widgets:
+        - label:
+            text: Kitchen
+            align: TOP_MID
+            'y': 8
+            text_color: 0xAAAA00
+        - label:
+            id: ctrl_label1
+            align: TOP_MID
+            'y': 27
+            text: Shutter
+            text_color: 0xAABBFF
+            text_font: montserrat_18
+        - label:
+            id: version_label2
+            text: ''
+            text_font: montserrat_12
+            text_color: 0x444444
+            align: TOP_RIGHT
+            x: -6
+        - label:
+            text: Left
+            align: TOP_LEFT
+            x: 28
+            'y': 54
+            width: 124
+            text_align: CENTER
+            text_color: 0x888888
+            text_font: montserrat_12
+        - button:
+            id: btn_left_up
+            width: 124
+            height: 42
+            align: TOP_LEFT
+            x: 28
+            'y': 74
+            state:
+              pressed:
+                bg_color: 0x1F5F99
+                border_color: 0xFFFFFF
+                border_width: 2
+            on_click:
+              then:
+                - homeassistant.action:
+                    action: cover.open_cover
+                    data:
+                      entity_id: cover.kuechenfenster_shutter_sw_left
+            widgets:
+              - label:
+                  text: Up
+                  align: CENTER
+        - button:
+            id: btn_left_stop
+            width: 124
+            height: 42
+            align: TOP_LEFT
+            x: 28
+            'y': 124
+            state:
+              pressed:
+                bg_color: 0x1F5F99
+                border_color: 0xFFFFFF
+                border_width: 2
+            on_click:
+              then:
+                - homeassistant.action:
+                    action: cover.stop_cover
+                    data:
+                      entity_id: cover.kuechenfenster_shutter_sw_left
+            widgets:
+              - label:
+                  text: Stop
+                  align: CENTER
+        - button:
+            id: btn_left_down
+            width: 124
+            height: 42
+            align: TOP_LEFT
+            x: 28
+            'y': 174
+            state:
+              pressed:
+                bg_color: 0x1F5F99
+                border_color: 0xFFFFFF
+                border_width: 2
+            on_click:
+              then:
+                - homeassistant.action:
+                    action: cover.close_cover
+                    data:
+                      entity_id: cover.kuechenfenster_shutter_sw_left
+            widgets:
+              - label:
+                  text: Down
+                  align: CENTER
+        - label:
+            text: Right
+            align: TOP_LEFT
+            x: 178
+            'y': 54
+            width: 124
+            text_align: CENTER
+            text_color: 0x888888
+            text_font: montserrat_12
+        - button:
+            id: btn_right_up
+            width: 124
+            height: 42
+            align: TOP_LEFT
+            x: 178
+            'y': 74
+            state:
+              pressed:
+                bg_color: 0x1F5F99
+                border_color: 0xFFFFFF
+                border_width: 2
+            on_click:
+              then:
+                - homeassistant.action:
+                    action: cover.open_cover
+                    data:
+                      entity_id: cover.kuechenfenster_shutter_sw_right
+            widgets:
+              - label:
+                  text: Up
+                  align: CENTER
+        - button:
+            id: btn_right_stop
+            width: 124
+            height: 42
+            align: TOP_LEFT
+            x: 178
+            'y': 124
+            state:
+              pressed:
+                bg_color: 0x1F5F99
+                border_color: 0xFFFFFF
+                border_width: 2
+            on_click:
+              then:
+                - homeassistant.action:
+                    action: cover.stop_cover
+                    data:
+                      entity_id: cover.kuechenfenster_shutter_sw_right
+            widgets:
+              - label:
+                  text: Stop
+                  align: CENTER
+        - button:
+            id: btn_right_down
+            width: 124
+            height: 42
+            align: TOP_LEFT
+            x: 178
+            'y': 174
+            state:
+              pressed:
+                bg_color: 0x1F5F99
+                border_color: 0xFFFFFF
+                border_width: 2
+            on_click:
+              then:
+                - homeassistant.action:
+                    action: cover.close_cover
+                    data:
+                      entity_id: cover.kuechenfenster_shutter_sw_right
+            widgets:
+              - label:
+                  text: Down
+                  align: CENTER
+        - label:
+            text: Other
+            align: TOP_LEFT
+            x: 328
+            'y': 54
+            width: 124
+            text_align: CENTER
+            text_color: 0x888888
+            text_font: montserrat_12
+        - button:
+            id: btn_stairs
+            width: 124
+            height: 42
+            align: TOP_LEFT
+            x: 328
+            'y': 74
+            state:
+              pressed:
+                bg_color: 0x3A6B2C
+                border_color: 0xFFFFFF
+                border_width: 2
+            on_click:
+              then:
+                - homeassistant.action:
+                    action: switch.toggle
+                    data:
+                      entity_id: switch.tz3000_gjnozsaz_ts011f
+            widgets:
+              - label:
+                  text: Stairs
+                  align: CENTER
+        - button:
+            id: btn_col3_row2
+            clickable: true
+            width: 124
+            height: 42
+            align: TOP_LEFT
+            x: 328
+            'y': 124
+            bg_color: 0x222222
+            shadow_width: 0
+            state:
+              pressed:
+                bg_color: 0x3A6B2C
+                border_color: 0xFFFFFF
+                border_width: 2
+            on_click:
+              then:
+                - homeassistant.action:
+                    action: light.toggle
+                    data:
+                      entity_id: light.kueche_spuellicht_kueche_spuellicht
+            widgets:
+              - label:
+                  text: Spüllicht
+                  align: CENTER
+                  text_color: 0xFFFFFF
+        - button:
+            id: btn_col3_row3
+            clickable: false
+            width: 124
+            height: 42
+            align: TOP_LEFT
+            x: 328
+            'y': 174
+            bg_color: 0x222222
+            shadow_width: 0
+            widgets:
+              - label:
+                  text: --
+                  align: CENTER
+                  text_color: 0x555555
+        - button:
+            id: back_to_main
+            width: 120
+            height: 40
+            align: BOTTOM_LEFT
+            x: 30
+            'y': -27
+            on_click:
+              then:
+                - lvgl.page.show: main_page
+            widgets:
+              - label:
+                  text: < Prev
+        - button:
+            id: ctrl_to_next
+            width: 120
+            height: 40
+            align: BOTTOM_RIGHT
+            x: -30
+            'y': -27
+            on_click:
+              then:
+                - lvgl.page.show: test_page
+            widgets:
+              - label:
+                  text: Next >
+    - id: test_page
+      bg_color: 0x000000
+      widgets:
+        - label:
+            text: Test Page
+            align: TOP_MID
+            'y': 13
+            text_color: 0xAAAA00
+        - label:
+            id: version_label3
+            text: ''
+            text_font: montserrat_12
+            text_color: 0x444444
+            align: TOP_RIGHT
+            x: -6
+        - button:
+            id: btn_testbutton
+            clickable: true
+            width: 120
+            height: 40
+            align: BOTTOM_MID
+            'y': -27
+            bg_color: 0x444444
+            shadow_width: 0
+            radius: 7
+            on_click:
+              then:
+                - switch.toggle: ha_trigger_button
+            widgets:
+              - label:
+                  text: TEST
+                  align: CENTER
+        - button:
+            id: test_to_prev
+            width: 120
+            height: 40
+            align: BOTTOM_LEFT
+            x: 30
+            'y': -27
+            on_click:
+              then:
+                - lvgl.page.show: ctrl_page
+            widgets:
+              - label:
+                  text: < Prev
+        - button:
+            id: test_to_next
+            width: 120
+            height: 40
+            align: BOTTOM_RIGHT
+            x: -30
+            'y': -27
+            on_click:
+              then:
+                - lvgl.page.show: main_page
+            widgets:
+              - label:
+                  text: Next >
+  displays:
+    - my_display
+  touchscreens:
+    - display_touch
+psram:
+  mode: quad
+  speed: 80MHz
+i2c:
+  - id: touch_i2c
+    sda: GPIO18
+    scl: GPIO19
+    scan: true
+    frequency: 400kHz
