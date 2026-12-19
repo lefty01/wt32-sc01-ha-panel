@@ -395,11 +395,10 @@ lvgl:
             align: TOP_LEFT
             x: 28
             'y': 74
-            state:
-              pressed:
-                bg_color: 0x1F5F99
-                border_color: 0xFFFFFF
-                border_width: 2
+            pressed:
+              bg_color: 0x1F5F99
+              border_color: 0xFFFFFF
+              border_width: 2
             on_click:
               then:
                 - homeassistant.action:
@@ -417,11 +416,10 @@ lvgl:
             align: TOP_LEFT
             x: 28
             'y': 124
-            state:
-              pressed:
-                bg_color: 0x1F5F99
-                border_color: 0xFFFFFF
-                border_width: 2
+            pressed:
+              bg_color: 0x1F5F99
+              border_color: 0xFFFFFF
+              border_width: 2
             on_click:
               then:
                 - homeassistant.action:
@@ -439,11 +437,10 @@ lvgl:
             align: TOP_LEFT
             x: 28
             'y': 174
-            state:
-              pressed:
-                bg_color: 0x1F5F99
-                border_color: 0xFFFFFF
-                border_width: 2
+            pressed:
+              bg_color: 0x1F5F99
+              border_color: 0xFFFFFF
+              border_width: 2
             on_click:
               then:
                 - homeassistant.action:
@@ -470,11 +467,10 @@ lvgl:
             align: TOP_LEFT
             x: 178
             'y': 74
-            state:
-              pressed:
-                bg_color: 0x1F5F99
-                border_color: 0xFFFFFF
-                border_width: 2
+            pressed:
+              bg_color: 0x1F5F99
+              border_color: 0xFFFFFF
+              border_width: 2
             on_click:
               then:
                 - homeassistant.action:
@@ -492,11 +488,10 @@ lvgl:
             align: TOP_LEFT
             x: 178
             'y': 124
-            state:
-              pressed:
-                bg_color: 0x1F5F99
-                border_color: 0xFFFFFF
-                border_width: 2
+            pressed:
+              bg_color: 0x1F5F99
+              border_color: 0xFFFFFF
+              border_width: 2
             on_click:
               then:
                 - homeassistant.action:
@@ -514,11 +509,10 @@ lvgl:
             align: TOP_LEFT
             x: 178
             'y': 174
-            state:
-              pressed:
-                bg_color: 0x1F5F99
-                border_color: 0xFFFFFF
-                border_width: 2
+            pressed:
+              bg_color: 0x1F5F99
+              border_color: 0xFFFFFF
+              border_width: 2
             on_click:
               then:
                 - homeassistant.action:
@@ -545,11 +539,10 @@ lvgl:
             align: TOP_LEFT
             x: 328
             'y': 74
-            state:
-              pressed:
-                bg_color: 0x3A6B2C
-                border_color: 0xFFFFFF
-                border_width: 2
+            pressed:
+              bg_color: 0x3A6B2C
+              border_color: 0xFFFFFF
+              border_width: 2
             on_click:
               then:
                 - homeassistant.action:
@@ -570,11 +563,10 @@ lvgl:
             'y': 124
             bg_color: 0x222222
             shadow_width: 0
-            state:
-              pressed:
-                bg_color: 0x3A6B2C
-                border_color: 0xFFFFFF
-                border_width: 2
+            pressed:
+              bg_color: 0x3A6B2C
+              border_color: 0xFFFFFF
+              border_width: 2
             on_click:
               then:
                 - homeassistant.action:
