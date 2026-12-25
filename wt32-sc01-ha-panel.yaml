@@ -1,4 +1,3 @@
-#
 # copyright (c) 2026 andreas loeffler <al@exitzero.de>
 #
 # This library is free software: you can redistribute it and/or modify
@@ -15,11 +14,14 @@
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 # Ported from CYD (ili9341 320x240) to WT32-SC01 V3.2 (ST7796 480x320)
-# Release Version: v0.0.5
+# Release Version: v0.0.6
 substitutions:
   device_name: wt32-sc01-ha-panel
   friendly_name: WT32-SC01 HA Panel
-  app_version: 0.0.5
+  app_version: 0.0.6
+  rf_select_entity: select.kitchen_ttgo_rf433_control_target
+  rf_on_button_entity: button.kitchen_ttgo_rf433_rf_plug_on
+  rf_off_button_entity: button.kitchen_ttgo_rf433_rf_plug_off
 esphome:
   name: $device_name
   friendly_name: $friendly_name
@@ -29,10 +31,10 @@ esphome:
       - delay: 1s
       - text_sensor.template.publish:
           id: cyd_version
-          state: !lambda 'return "v0.0.5 (" __DATE__ ")";'
+          state: !lambda 'return "v0.0.6 (" __DATE__ ")";'
   project:
     name: custom.wt32-sc01-ha-panel
-    version: 0.0.5
+    version: 0.0.6
 esp32:
   board: esp-wrover-kit
   framework:
@@ -179,6 +181,7 @@ text_sensor:
               lv_label_set_text(id(version_label),  id(cyd_version).state.c_str());
               lv_label_set_text(id(version_label2), id(cyd_version).state.c_str());
               lv_label_set_text(id(version_label3), id(cyd_version).state.c_str());
+              lv_label_set_text(id(version_label4), id(cyd_version).state.c_str());
             }
 switch:
   - platform: lvgl
@@ -258,6 +261,7 @@ lvgl:
   buffer_size: 20%
   log_level: INFO
   pages:
+    # Page 1
     - id: main_page
       bg_color: 0x000000
       widgets:
@@ -357,6 +361,8 @@ lvgl:
             widgets:
               - label:
                   text: < Prev
+
+    # Page 2
     - id: ctrl_page
       bg_color: 0x000000
       widgets:
@@ -615,10 +621,403 @@ lvgl:
             'y': -27
             on_click:
               then:
+                - lvgl.page.show: rf_page
+            widgets:
+              - label:
+                  text: Next >
+
+    # Page 3 (inserted RF 433 plugs 1-5)
+    - id: rf_page
+      bg_color: 0x000000
+      widgets:
+        - label:
+            text: RF 433
+            align: TOP_MID
+            'y': 8
+            text_color: 0xAAAA00
+            text_font: montserrat_18
+        - label:
+            id: version_label3
+            text: ''
+            text_font: montserrat_12
+            text_color: 0x444444
+            align: TOP_RIGHT
+            x: -6
+            'y': 4
+
+        # Row 1: Plug 1 -> Wohnz.Tuer
+        - label:
+            text: Wohnz.Tuer
+            align: TOP_LEFT
+            x: 18
+            'y': 46
+            text_color: 0xFFFFFF
+            text_font: montserrat_16
+        - button:
+            id: btn_rf1_on
+            width: 84
+            height: 34
+            align: TOP_LEFT
+            x: 280
+            'y': 38
+            bg_color: 0x1D5E2A
+            shadow_width: 0
+            pressed:
+              bg_color: 0x2FA347
+              border_color: 0xFFFFFF
+              border_width: 2
+            on_click:
+              then:
+                - homeassistant.action:
+                    action: select.select_option
+                    data:
+                      entity_id: ${rf_select_entity}
+                      option: "Plug 1"
+                - delay: 150ms
+                - homeassistant.action:
+                    action: button.press
+                    data:
+                      entity_id: ${rf_on_button_entity}
+            widgets:
+              - label:
+                  text: "ON"
+                  align: CENTER
+                  text_font: montserrat_14
+        - button:
+            id: btn_rf1_off
+            width: 84
+            height: 34
+            align: TOP_LEFT
+            x: 376
+            'y': 38
+            bg_color: 0x5E1D24
+            shadow_width: 0
+            pressed:
+              bg_color: 0xA8323E
+              border_color: 0xFFFFFF
+              border_width: 2
+            on_click:
+              then:
+                - homeassistant.action:
+                    action: select.select_option
+                    data:
+                      entity_id: ${rf_select_entity}
+                      option: "Plug 1"
+                - delay: 150ms
+                - homeassistant.action:
+                    action: button.press
+                    data:
+                      entity_id: ${rf_off_button_entity}
+            widgets:
+              - label:
+                  text: "OFF"
+                  align: CENTER
+                  text_font: montserrat_14
+
+        # Row 2: Plug 2 -> Wohnz. Fenster
+        - label:
+            text: Wohnz. Fenster
+            align: TOP_LEFT
+            x: 18
+            'y': 92
+            text_color: 0xFFFFFF
+            text_font: montserrat_16
+        - button:
+            id: btn_rf2_on
+            width: 84
+            height: 34
+            align: TOP_LEFT
+            x: 280
+            'y': 84
+            bg_color: 0x1D5E2A
+            shadow_width: 0
+            pressed:
+              bg_color: 0x2FA347
+              border_color: 0xFFFFFF
+              border_width: 2
+            on_click:
+              then:
+                - homeassistant.action:
+                    action: select.select_option
+                    data:
+                      entity_id: ${rf_select_entity}
+                      option: "Plug 2"
+                - delay: 150ms
+                - homeassistant.action:
+                    action: button.press
+                    data:
+                      entity_id: ${rf_on_button_entity}
+            widgets:
+              - label:
+                  text: "ON"
+                  align: CENTER
+                  text_font: montserrat_14
+        - button:
+            id: btn_rf2_off
+            width: 84
+            height: 34
+            align: TOP_LEFT
+            x: 376
+            'y': 84
+            bg_color: 0x5E1D24
+            shadow_width: 0
+            pressed:
+              bg_color: 0xA8323E
+              border_color: 0xFFFFFF
+              border_width: 2
+            on_click:
+              then:
+                - homeassistant.action:
+                    action: select.select_option
+                    data:
+                      entity_id: ${rf_select_entity}
+                      option: "Plug 2"
+                - delay: 150ms
+                - homeassistant.action:
+                    action: button.press
+                    data:
+                      entity_id: ${rf_off_button_entity}
+            widgets:
+              - label:
+                  text: "OFF"
+                  align: CENTER
+                  text_font: montserrat_14
+
+        # Row 3: Plug 3 -> Wohnz. Vase
+        - label:
+            text: Wohnz. Vase
+            align: TOP_LEFT
+            x: 18
+            'y': 138
+            text_color: 0xFFFFFF
+            text_font: montserrat_16
+        - button:
+            id: btn_rf3_on
+            width: 84
+            height: 34
+            align: TOP_LEFT
+            x: 280
+            'y': 130
+            bg_color: 0x1D5E2A
+            shadow_width: 0
+            pressed:
+              bg_color: 0x2FA347
+              border_color: 0xFFFFFF
+              border_width: 2
+            on_click:
+              then:
+                - homeassistant.action:
+                    action: select.select_option
+                    data:
+                      entity_id: ${rf_select_entity}
+                      option: "Plug 3"
+                - delay: 150ms
+                - homeassistant.action:
+                    action: button.press
+                    data:
+                      entity_id: ${rf_on_button_entity}
+            widgets:
+              - label:
+                  text: "ON"
+                  align: CENTER
+                  text_font: montserrat_14
+        - button:
+            id: btn_rf3_off
+            width: 84
+            height: 34
+            align: TOP_LEFT
+            x: 376
+            'y': 130
+            bg_color: 0x5E1D24
+            shadow_width: 0
+            pressed:
+              bg_color: 0xA8323E
+              border_color: 0xFFFFFF
+              border_width: 2
+            on_click:
+              then:
+                - homeassistant.action:
+                    action: select.select_option
+                    data:
+                      entity_id: ${rf_select_entity}
+                      option: "Plug 3"
+                - delay: 150ms
+                - homeassistant.action:
+                    action: button.press
+                    data:
+                      entity_id: ${rf_off_button_entity}
+            widgets:
+              - label:
+                  text: "OFF"
+                  align: CENTER
+                  text_font: montserrat_14
+
+        # Row 4: Plug 4 -> Eingang
+        - label:
+            text: Eingang
+            align: TOP_LEFT
+            x: 18
+            'y': 184
+            text_color: 0xFFFFFF
+            text_font: montserrat_16
+        - button:
+            id: btn_rf4_on
+            width: 84
+            height: 34
+            align: TOP_LEFT
+            x: 280
+            'y': 176
+            bg_color: 0x1D5E2A
+            shadow_width: 0
+            pressed:
+              bg_color: 0x2FA347
+              border_color: 0xFFFFFF
+              border_width: 2
+            on_click:
+              then:
+                - homeassistant.action:
+                    action: select.select_option
+                    data:
+                      entity_id: ${rf_select_entity}
+                      option: "Plug 4"
+                - delay: 150ms
+                - homeassistant.action:
+                    action: button.press
+                    data:
+                      entity_id: ${rf_on_button_entity}
+            widgets:
+              - label:
+                  text: "ON"
+                  align: CENTER
+                  text_font: montserrat_14
+        - button:
+            id: btn_rf4_off
+            width: 84
+            height: 34
+            align: TOP_LEFT
+            x: 376
+            'y': 176
+            bg_color: 0x5E1D24
+            shadow_width: 0
+            pressed:
+              bg_color: 0xA8323E
+              border_color: 0xFFFFFF
+              border_width: 2
+            on_click:
+              then:
+                - homeassistant.action:
+                    action: select.select_option
+                    data:
+                      entity_id: ${rf_select_entity}
+                      option: "Plug 4"
+                - delay: 150ms
+                - homeassistant.action:
+                    action: button.press
+                    data:
+                      entity_id: ${rf_off_button_entity}
+            widgets:
+              - label:
+                  text: "OFF"
+                  align: CENTER
+                  text_font: montserrat_14
+
+        # Row 5: Plug 5 -> Spielz. Fenster
+        - label:
+            text: Spielz. Fenster
+            align: TOP_LEFT
+            x: 18
+            'y': 230
+            text_color: 0xFFFFFF
+            text_font: montserrat_16
+        - button:
+            id: btn_rf5_on
+            width: 84
+            height: 34
+            align: TOP_LEFT
+            x: 280
+            'y': 222
+            bg_color: 0x1D5E2A
+            shadow_width: 0
+            pressed:
+              bg_color: 0x2FA347
+              border_color: 0xFFFFFF
+              border_width: 2
+            on_click:
+              then:
+                - homeassistant.action:
+                    action: select.select_option
+                    data:
+                      entity_id: ${rf_select_entity}
+                      option: "Plug 5"
+                - delay: 150ms
+                - homeassistant.action:
+                    action: button.press
+                    data:
+                      entity_id: ${rf_on_button_entity}
+            widgets:
+              - label:
+                  text: "ON"
+                  align: CENTER
+                  text_font: montserrat_14
+        - button:
+            id: btn_rf5_off
+            width: 84
+            height: 34
+            align: TOP_LEFT
+            x: 376
+            'y': 222
+            bg_color: 0x5E1D24
+            shadow_width: 0
+            pressed:
+              bg_color: 0xA8323E
+              border_color: 0xFFFFFF
+              border_width: 2
+            on_click:
+              then:
+                - homeassistant.action:
+                    action: select.select_option
+                    data:
+                      entity_id: ${rf_select_entity}
+                      option: "Plug 5"
+                - delay: 150ms
+                - homeassistant.action:
+                    action: button.press
+                    data:
+                      entity_id: ${rf_off_button_entity}
+            widgets:
+              - label:
+                  text: "OFF"
+                  align: CENTER
+                  text_font: montserrat_14
+
+        - button:
+            id: rf_to_prev
+            width: 120
+            height: 38
+            align: BOTTOM_LEFT
+            x: 30
+            'y': -18
+            on_click:
+              then:
+                - lvgl.page.show: ctrl_page
+            widgets:
+              - label:
+                  text: < Prev
+        - button:
+            id: rf_to_next
+            width: 120
+            height: 38
+            align: BOTTOM_RIGHT
+            x: -30
+            'y': -18
+            on_click:
+              then:
                 - lvgl.page.show: test_page
             widgets:
               - label:
                   text: Next >
+
+    # Page 4 (was Page 3)
     - id: test_page
       bg_color: 0x000000
       widgets:
@@ -628,7 +1027,7 @@ lvgl:
             'y': 13
             text_color: 0xAAAA00
         - label:
-            id: version_label3
+            id: version_label4
             text: ''
             text_font: montserrat_12
             text_color: 0x444444
@@ -660,7 +1059,7 @@ lvgl:
             'y': -27
             on_click:
               then:
-                - lvgl.page.show: ctrl_page
+                - lvgl.page.show: rf_page
             widgets:
               - label:
                   text: < Prev
